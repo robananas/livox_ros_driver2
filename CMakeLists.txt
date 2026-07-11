@@ -318,6 +318,13 @@ else(ROS_EDITION STREQUAL "ROS2")
   )
 
   if(BUILD_TESTING)
+    enable_testing()
+    add_executable(frame_publish_policy_test
+      test/test_frame_publish_policy.cpp
+    )
+    target_include_directories(frame_publish_policy_test PRIVATE src)
+    add_test(NAME frame_publish_policy_test COMMAND frame_publish_policy_test)
+
     find_package(ament_lint_auto REQUIRED)
     # the following line skips the linter which checks for copyrights
     # uncomment the line when a copyright and license is not present in all source files

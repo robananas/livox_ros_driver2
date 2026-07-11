@@ -120,7 +120,6 @@ class PubHandler {
   //pub config
   uint64_t publish_interval_ = 100000000; //100 ms
   uint64_t publish_interval_tolerance_ = 100000000; //100 ms
-  uint64_t publish_interval_ms_ = 100; //100 ms
   TimePoint last_pub_time_;
 
   std::map<uint32_t, std::unique_ptr<LidarPubHandler>> lidar_process_handlers_;

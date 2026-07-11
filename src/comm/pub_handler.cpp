@@ -23,6 +23,7 @@
 //
 
 #include "pub_handler.h"
+#include "comm/frame_publish_policy.h"
 #include "livox_lidar_api.h"
 #include <cstdlib>
 #include <chrono>
@@ -65,7 +66,6 @@ void PubHandler::RequestExit() {
 void PubHandler::SetPointCloudConfig(const double publish_freq) {
   publish_interval_ = (kNsPerSecond / (publish_freq * 10)) * 10;
   publish_interval_tolerance_ = publish_interval_ - kNsTolerantFrameTimeDeviation;
-  publish_interval_ms_ = publish_interval_ / kRatioOfMsToNs;
   if (!point_process_thread_) {
     point_process_thread_ = std::make_shared<std::thread>(&PubHandler::RawDataProcess, this);
   }
@@ -165,17 +165,13 @@ void PubHandler::CheckTimer(uint32_t id) {
 
   if (PubHandler::is_timestamp_sync_.load()) { // Enable time synchronization
     auto& process_handler = lidar_process_handlers_[id];
-    uint64_t recent_time_ms = process_handler->GetRecentTimeStamp() / kRatioOfMsToNs;
-    if ((recent_time_ms % publish_interval_ms_ != 0) || recent_time_ms == 0) {
+    uint64_t base_time = process_handler->GetLidarBaseTime();
+    uint64_t recent_time = process_handler->GetRecentTimeStamp();
+    if (!ShouldPublishSyncedFrame(base_time, recent_time, publish_interval_tolerance_)) {
       return;
     }
 
-    uint64_t diff = process_handler->GetRecentTimeStamp() - process_handler->GetLidarBaseTime();
-    if (diff < publish_interval_tolerance_) {
-      return;
-    }
-
-    frame_.base_time[frame_.lidar_num] = process_handler->GetLidarBaseTime();
+    frame_.base_time[frame_.lidar_num] = base_time;
     points_[id].clear();
     process_handler->GetLidarPointClouds(points_[id]);
     if (points_[id].empty()) {
